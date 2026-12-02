@@ -192,5 +192,43 @@ TEST(index_ranking_and_ties) {
 // =========================================================================
 // Your tests (at least 12 more). Spec §8 lists what they must cover.
 // =========================================================================
+// One element is both the root and the last space, used so pop() can't move the last element from the root
+TEST(heap_pop_single_element){
+    MinHeap<int> h;
+    h.push(42);
+    CHECK_EQ(h.pop(),42);
+    CHECK(h.empty());
+    CHECK_THROWS(h.pop(), std::out_of_range);
+}
+//mixes the pushes and the pops
+//checks that sift-down leaves the heap so it is valid for the next push to happen
+TEST(heap_alternating_push_pop){
+    MinHeap<int> h;
+    h.push(5);
+    h.push(3);
+    CHECK_EQ(h.pop(), 3);
+    h.push(1);
+    h.push(4);
+    CHECK_EQ(h.pop(), 1);
+    CHECK_EQ(h.pop(), 4);
+    h.push(2);
+    CHECK_EQ(h.pop(), 2);
+    CHECK_EQ(h.pop(), 5);
+    CHECK(h.empty());
+}
+//Duplicates can often tie with the top of the heap
+// Let top be less than item so an equal valeus can not replace it
+TEST(heap_top_k_similar){
+    CHECK_EQ(top_k(std::vector<int>{3,1,3,2,3}, 2), (std::vector<int>{3,3}));
+    CHECK_EQ(top_k(std::vector<int>{2,2,2}, 2), (std::vector<int>{2,2}));
+
+}
+// With std::greater as less, the largest means the smalles
+// top_k returns these htings: k smallest items as well as the smallest first
+TEST(heap_top_k_great_give_small){
+    std::vector<int> items{4,9,1,7,3,8};
+    CHECK_EQ(top_k(items,3,std::greater<int>()), (std::vector<int>{1,3,4}));
+}
+    
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
