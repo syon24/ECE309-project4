@@ -60,8 +60,8 @@ public:
             return nullptr;
         }
        stats_.hits++;
-       move_to_front(&it->second);
-       return std:addressof(it->second.value);
+       move_to_front(it->second);
+       return &int->second->value;
     }
 
     // Key present: replaces its value and marks it most recently used (no
@@ -160,9 +160,40 @@ private:
     // Spec Appendix B lists every pointer write.
    
     //implementing the helpers based on the clues from the other iterations
-    void unlink();
-    void push_front();
-    void move_to_front();
+    void unlink(Node * n){
+        if(n->prev){
+            n->prev->next = n->next;
+        }
+        else{
+            head_ = n->next;
+        }
+        if(n->next){
+            n->next->prev = n->prev;
+        }
+        else{
+            tail_ = n->prev;
+        }
+        n->prev = n->next = nullptr;
+    }
+    void push_front(Node * node) noexcept{
+        node->prev = nullptr;
+        node->next = head_;
+
+        if (head_) {
+            head_->prev = node;
+        } else {
+            tail_ = node;
+        }
+
+        head_ = node;
+    }
+    
+    void move_to_front(Node * node) noexcept{
+        if(node != head_){
+            unlink(node);
+            push_front(node);
+        }
+    }
 
     std::unordered_map<Key, Node*, Hash> map_;
     Node*       head_ = nullptr;
