@@ -106,8 +106,12 @@ public:
     // Removes the key if present (not an eviction). Returns whether it was.
     bool erase(const Key& key) {
         // TODO
-        (void)key;
-        return false;
+        auto it = map_.find(key);
+        if(it == map_.end()) return false;
+        unlink(it->second);
+        delete it->second;
+        map_.erase(it);
+        return true;
     }
 
     // Removes every entry. Stats are kept.
@@ -116,6 +120,14 @@ public:
         // Clue: save n->next in a local BEFORE  delete n;  a loop like
         //   for (Node* n = head_; n; n = n->next) delete n;
         // reads n->next from freed memory.
+        Node *n = head_;
+        while(n) {
+            Node* next = n->next;
+            delete n;
+            n = next;
+        }
+        map_.clear();
+        head_ = tail_ =nullptr;
      
     }
 
