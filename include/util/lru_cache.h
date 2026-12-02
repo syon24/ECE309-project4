@@ -76,8 +76,22 @@ public:
         // heap-use-after-free (ASan may show it as a SEGV inside hashtable
         // code: look for the first stack frame in lru_cache.h).
         // Clue: create nodes with  new Node{key, std::move(value), nullptr, nullptr}.
-        (void)key;
-        (void)value;
+        if(capacity_ == 0) return;
+        auto[it, inserted] = map_.try_emplace(key,nullptr);
+        if(!inserted){
+            it->second->value = std::move(value);
+            move_to_front(it->second);
+            return;
+        }
+        if(map_.size() > capacity_){
+            Node*victim = tail_;
+            unlink(victim);
+            map_.erase(victim->key);
+            delete victim;
+            stats_.evictions++;
+    }
+    it->second = new Node{key, std::move(value), nullptr, nullptr};
+    push_front(it->second);
     }
 
     // True if the key is cached. Does NOT change recency or stats.
