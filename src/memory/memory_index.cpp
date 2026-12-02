@@ -13,13 +13,24 @@ bool MemoryIndex::insert(MemoryRecord rec) {
     // walk fell off the tree, ++count_, return true.
     // Clue: memory ids arrive as 1, 2, 3, ..., so the tree is one long right
     // spine. A loop handles 5,000 nodes easily; so does recursion.
-    (void)rec;
-    return false;
+    Node** lockingtogether = &root_;
+    while (*lockingtogether) {
+        if (rec.id == (*lockingtogether)->rec.id) return false;
+        lockingtogether = rec.id < (*lockingtogether)->rec.id ? &(*lockingtogether)->left :  &(*lockingtogether)->right;
+    }
+   
+    *lockingtogether = new Node{std::move(rec)};
+    count_++;
+    return true;
 }
 
 const MemoryRecord* MemoryIndex::find(std::uint64_t id) const {
     // TODO
-    (void)id;
+     const Node* nod = root_;
+    while (nod) {
+        if (id == nod->rec.id) return &nod->rec;
+        nod = id < nod->rec.id ? nod->left : nod->right;
+    }
     return nullptr;
 }
 
@@ -51,4 +62,5 @@ void MemoryIndex::clear() {
     // TODO
     // Clue: after freeing the nodes, set root_ = nullptr and count_ = 0, or
     // the destructor frees them a second time.
+
 }
