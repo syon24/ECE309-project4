@@ -158,6 +158,11 @@ private:
     // a next, next->prev skips n, otherwise n was tail_ and tail_ moves to
     // n->prev. Unlinking the only node leaves head_ == tail_ == nullptr.
     // Spec Appendix B lists every pointer write.
+   
+    //implementing the helpers based on the clues from the other iterations
+    void unlink();
+    void push_front();
+    void move_to_front();
 
     std::unordered_map<Key, Node*, Hash> map_;
     Node*       head_ = nullptr;
