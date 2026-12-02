@@ -193,6 +193,8 @@ TEST(index_ranking_and_ties) {
 // Your tests (at least 12 more). Spec §8 lists what they must cover.
 // =========================================================================
 // One element is both the root and the last space, used so pop() can't move the last element from the root
+
+//Heap tests from line 198 to 233
 TEST(heap_pop_single_element){
     MinHeap<int> h;
     h.push(42);
@@ -229,6 +231,26 @@ TEST(heap_top_k_great_give_small){
     std::vector<int> items{4,9,1,7,3,8};
     CHECK_EQ(top_k(items,3,std::greater<int>()), (std::vector<int>{1,3,4}));
 }
+//lru_cache tests line: _ to _
+static void fill_LRUcache(IntCache& c){
+    c.put(6,"a");
+    c.put(5,"b");
+    c.put(7,"c");
+}
+TEST(Erase_head_of_Lru){
+    IntCache c(3);
+    fill_LRUcache(c);
     
+    CHECK(c.erase(7));
+    CHECK_EQ(c.keys_mru_to_lru(), (Keys{5,6}));
+    
+    c.put(8,"d");
+    c.put(8, "d");
+    c.put(9, "e");
+    CHECK_EQ(c.keys_mru_to_lru(), (Keys{9, 8, 5}));
+    CHECK(!c.contains(6));
+}
+
+
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
