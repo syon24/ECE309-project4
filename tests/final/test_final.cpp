@@ -251,6 +251,19 @@ TEST(Erase_head_of_Lru){
     CHECK(!c.contains(6));
 }
 
+TEST(Lru_Erase_middle){
+    IntCache c(3);
+    fill_cache(c);
+    CHECK(c.erase(5) );
+    CHECK_EQ(c.keys_mru_to_lru(),  (Keys{7,6}));
+    c.put(8,  "d");
+    c.put(9, "e");
+    CHECK_EQ(c.keys_mru_to_lru(), (Keys{9, 8, 7}));
+    CHECK(!c.contains(6));
+}
+
+
+
 
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
