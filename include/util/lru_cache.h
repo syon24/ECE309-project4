@@ -54,8 +54,14 @@ public:
         // with map_.end(). Do NOT use map_[key] to look up: on a miss it
         // INSERTS the key (with a nullptr node), size() grows, and a later
         // put() crashes far away from the real bug.
-        (void)key;
-        return nullptr;
+        auto it = map_.find(key);
+        if(it == map_.end()){
+            stats_.misses++;
+            return nullptr;
+        }
+       stats_.hits++;
+       move_to_front(&it->second);
+       return std:addressof(it->second.value);
     }
 
     // Key present: replaces its value and marks it most recently used (no
@@ -97,6 +103,7 @@ public:
         // Clue: save n->next in a local BEFORE  delete n;  a loop like
         //   for (Node* n = head_; n; n = n->next) delete n;
         // reads n->next from freed memory.
+     
     }
 
     std::size_t size() const noexcept { return map_.size(); }
