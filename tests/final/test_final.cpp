@@ -497,4 +497,56 @@ TEST(lru_erase_tail_then_evict_new_tail) {
     CHECK_EQ(cache.keys_mru_to_lru(), (Keys{5, 4, 3}));
     CHECK_EQ(cache.stats().evictions, std::size_t{1});
 }
+
+// BST
+
+TEST(bst_remove_root) {
+    MemoryIndex tree;
+    insert_all(tree, {50, 30, 70, 60, 65, 80});
+
+    REQUIRE(tree.remove(50));
+    CHECK(tree.find(50) == nullptr);
+    CHECK_EQ(in_order(tree), (Ids{30, 60, 65, 70, 80}));
+    CHECK_EQ(tree.size(), std::size_t{5});
+}
+
+TEST(bst_duplicate_insert_keeps_original) {
+    MemoryIndex tree;
+    REQUIRE(tree.insert({42, "original"}));
+    CHECK(!tree.insert({42, "replacement"}));
+
+    CHECK_EQ(tree.size(), std::size_t{1});
+    const auto* record = tree.find(42);
+    REQUIRE(record != nullptr);
+    CHECK_EQ(record->text, std::string("original"));
+}
+
+TEST(bst_print_ordered_and_shuffled_heights) {
+    Ids ids(1000);
+    std::iota(ids.begin(), ids.end(), std::uint64_t{1});
+
+    MemoryIndex ordered;
+    for (auto id : ids) {
+        REQUIRE(ordered.insert({id, "record"}));
+    }
+
+    std::mt19937 randomnumber(309);
+    std::shuffle(ids.begin(), ids.end(), randomnumber);
+
+    MemoryIndex shuffled;
+    for (auto id : ids) {
+        REQUIRE(shuffled.insert({id, "record"}));
+    }
+
+    const auto ordered_height = ordered.height();
+    const auto shuffled_height = shuffled.height();
+    CHECK_EQ(ordered_height, std::size_t{1000});
+    CHECK_EQ(shuffled.size(), ordered.size());
+    CHECK(shuffled_height > 0 && shuffled_height < ordered_height);
+
+    std::cout << "BST heights for IDs 1-1000: ordered = " << ordered_height
+              << ", shuffled = " << shuffled_height << '\n';
+}
+
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
