@@ -62,20 +62,34 @@ bool DepGraph::add_node(const std::string& name) {
 
 bool DepGraph::add_edge(const std::string& from, const std::string& to) {
     // TODO
-    (void)from;
-    (void)to;
-    return false;
+    auto it = requires_.find(from);
+    if (it == requires_.end()) {
+        return false;
+    }
+
+    std::vector<std::string>& reqs = it->second;
+    if (std::find(reqs.begin(), reqs.end(), to) != reqs.end()) {
+        return false;
+    } else {
+        reqs.push_back(to);
+        required_by_[to].push_back(from);
+        return true;
+    }
 }
 
 bool DepGraph::has_node(const std::string& name) const {
     // TODO
-    (void)name;
-    return false;
+     if (requires_.find(name) != requires_.end()) {
+         return true;
+    } 
+    else {
+        return false;
+    }
 }
 
 std::size_t DepGraph::node_count() const noexcept {
     // TODO
-    return 0;
+    return requires_.size();
 }
 
 const std::vector<std::string>& DepGraph::requirements(const std::string& name) const {
