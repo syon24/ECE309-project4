@@ -2,6 +2,7 @@
 
 #include "policy/policy_chain.h"
 
+#include <optional>
 #include <utility>
 
 bool PolicyChain::add(std::unique_ptr<Policy> child) {
@@ -9,8 +10,11 @@ bool PolicyChain::add(std::unique_ptr<Policy> child) {
     // Clue: a unique_ptr cannot be copied. Check for nullptr first, then
     // children_.push_back(std::move(child)). Plain push_back(child) gives a
     // long error mentioning "use of deleted function unique_ptr(const unique_ptr&)".
-    (void)child;
-    return false;
+    if(!child){
+        return false;
+    }
+    children_.push_back(std::move(child));
+    return true;
 }
 
 std::size_t PolicyChain::size() const noexcept { return children_.size(); }
