@@ -317,7 +317,24 @@ TEST(bst_remove_one_child_right) {
     REQUIRE(record != nullptr);
     CHECK_EQ(record->text, std::string("m45"));
 }
+//policy checks
+TEST(pol_empty_chain_rejects_deny) {
+     PolicyChain chain;
+    CHECK(!chain.add(nullptr));
+    CHECK_EQ(chain.size(), std::size_t{0});
 
+    const Decision result = chain.evaluate({"iron", {"man"}, {}});
+    CHECK(result.kind == Decision::Kind::Deny);
+    CHECK_EQ(result.policy, std::string("chain"));
+    CHECK(!result.reason.empty());
+}
+
+TEST(pol_patterns_check_iron_man_command_words) {
+    ArgumentPatternPolicy policy({"", "iron man", "arc reactor"});
+    CHECK(policy.evaluate({"iron", {"man"}, {}}).kind == Decision::Kind::Deny);
+    CHECK(policy.evaluate({"jarvis", {"arc", "reactor"}, {}}).kind == Decision::Kind::Deny);
+    CHECK(policy.evaluate({"jarvis", {"suit", "status"}, {}}).kind == Decision::Kind::Allow);
+}
 
 
 
