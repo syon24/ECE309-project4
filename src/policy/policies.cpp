@@ -17,8 +17,10 @@ Decision AllowlistPolicy::evaluate(const CommandRequest& req) {
     // project is C++17.)  Build results with Decision::allow(reason, name())
     // and Decision::deny(reason, name()). Any non-empty reason is fine;
     // naming the program ("'rm' is not on the allowlist") helps the user.
-    (void)req;
-    return Decision::deny("not implemented", name());
+    if (programs_.count(req.program) > 0) {
+        return Decision::allow("'" + req.program + "' is on the allowlist", name());
+    }
+return Decision::deny("'" + req.program + "' is not on the allowlist", name());
 }
 
 ArgumentPatternPolicy::ArgumentPatternPolicy(std::vector<std::string> patterns)
