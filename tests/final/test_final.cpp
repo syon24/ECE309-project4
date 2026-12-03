@@ -237,6 +237,7 @@ TEST(heap_top_k_great_give_small){
 using IntCache = LruCache<int, std::string>;
 using Keys = std::vector<int>;
 using Ids = std::vector<std::uint64_t>;
+using Names = std::vector<std::string>;
 
 static void insert_all(MemoryIndex& tree, std::initializer_list<std::uint64_t> ids) {
     for (std::uint64_t id : ids) {
@@ -335,7 +336,41 @@ TEST(pol_patterns_check_iron_man_command_words) {
     CHECK(policy.evaluate({"jarvis", {"arc", "reactor"}, {}}).kind == Decision::Kind::Deny);
     CHECK(policy.evaluate({"jarvis", {"suit", "status"}, {}}).kind == Decision::Kind::Allow);
 }
+//dfs and graph tests
+TEST(graph_unknown_and_missing){
+    DepGraph graph;
+    graph.add_node("a");
+    graph.add_node("b");
+    graph.add_edge("a", "b");
+    graph.add_edge("b", "ghost");
+    Names order;
+    std::string error;
+    CHECK(!graph.order_from("zzz", &order, &error));
+    CHECK_EQ(error, std::string("unknown: zzz"));
+    CHECK(!graph.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string("missing: ghost (required by b)"));
+}
 
+TEST(graph_dependents_nearest_then_alphabetical) {
+    DepGraph graph;
+    for (const char* node : {"fastbreak", "layup", "crossover", "dribble", "alleyoop"}) graph.add_node(node);
+    graph.add_edge("layup", "dribble");
+    graph.add_edge("crossover", "dribble");
+    graph.add_edge("fastbreak", "layup");
+    graph.add_edge("alleyoop", "crossover");
+    graph.add_edge("fastbreak", "crossover");
+    CHECK_EQ(graph.dependents("dribble"), (Names{"crossover", "layup", "alleyoop", "fastbreak"}));
+    CHECK(graph.dependents("fastbreak").empty());
+
+   
+    graph.add_edge("dribble", "fastbreak");
+    CHECK_EQ(graph.dependents("dribble"), (Names{"crossover", "layup", "alleyoop", "fastbreak"}));
+
+    DepGraph secondgraph;
+    secondgraph.add_node("rookie");
+    secondgraph.add_edge("rookie", "freethrow");
+    CHECK_EQ(secondgraph.dependents("freethrow"), Names{"rookie"});
+}
 
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
