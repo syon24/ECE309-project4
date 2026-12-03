@@ -51,8 +51,13 @@ bool dfs(const Adjacency& reqs_of, const std::string& node,
 
 bool DepGraph::add_node(const std::string& name) {
     // TODO
-    (void)name;
-    return false;
+    if(requires_.find(name) !+ requires_.end()) {
+        return false;
+    }
+    else{
+        requires_[name];
+        return true;
+    }
 }
 
 bool DepGraph::add_edge(const std::string& from, const std::string& to) {
