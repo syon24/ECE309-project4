@@ -49,7 +49,10 @@
 #include <algorithm>
 #include <functional>
 #include <iostream>
-
+#include <numeric>
+#include <random>
+#include <algorithm>
+#include <iostream>
 // =========================================================================
 // Memory — 4 examples
 // =========================================================================
@@ -434,5 +437,64 @@ TEST(heap_top_k_matches_sort_and_prints_time) {
 
     std::cout << "100000 numbers: top_k(10) = " << heap_time.count()
               << " ms, full sort = " << sort_time.count() << " ms\n";
+}
+// LRU cache
+TEST(lru_update_existing_key_without_eviction) {
+    IntCache cache(2);
+    cache.put(1, "old");
+    cache.put(2, "second");
+    cache.put(1, "new");
+
+    CHECK_EQ(cache.size(), std::size_t{2});
+    CHECK_EQ(cache.stats().evictions, std::size_t{0});
+    CHECK_EQ(cache.stats().hits, std::size_t{0});
+    CHECK_EQ(cache.keys_mru_to_lru(), (Keys{1, 2}));
+
+    const auto* value = cache.get(1);
+    REQUIRE(value != nullptr);
+    CHECK_EQ(*value, std::string("new"));
+}
+
+TEST(lru_capacity_zero) {
+    IntCache cache(0);
+    cache.put(1, "first");
+
+    CHECK_EQ(cache.size(), std::size_t{0});
+    CHECK(cache.get(1) == nullptr);
+    CHECK_EQ(cache.stats().misses, std::size_t{1});
+    CHECK_EQ(cache.stats().evictions, std::size_t{0});
+}
+
+TEST(lru_capacity_one_counts_hits_and_misses) {
+    IntCache cache(1);
+    cache.put(1, "first");
+    CHECK(cache.get(1) != nullptr);
+
+    cache.put(2, "second");
+    CHECK(cache.get(1) == nullptr);
+    CHECK(cache.get(2) != nullptr);
+
+    CHECK_EQ(cache.keys_mru_to_lru(), (Keys{2}));
+    CHECK_EQ(cache.stats().hits, std::size_t{2});
+    CHECK_EQ(cache.stats().misses, std::size_t{1});
+    CHECK_EQ(cache.stats().evictions, std::size_t{1});
+}
+
+TEST(lru_erase_tail_then_evict_new_tail) {
+    IntCache cache(3);
+    cache.put(1, "a");
+    cache.put(2, "b");
+    cache.put(3, "c");
+
+    REQUIRE(cache.erase(1));
+    CHECK(!cache.contains(1));
+    CHECK_EQ(cache.keys_mru_to_lru(), (Keys{3, 2}));
+    CHECK_EQ(cache.stats().evictions, std::size_t{0});
+
+    cache.put(4, "d");
+    cache.put(5, "e");
+    CHECK(!cache.contains(2));
+    CHECK_EQ(cache.keys_mru_to_lru(), (Keys{5, 4, 3}));
+    CHECK_EQ(cache.stats().evictions, std::size_t{1});
 }
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
