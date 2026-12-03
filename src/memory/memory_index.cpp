@@ -4,7 +4,7 @@
 
 MemoryIndex::~MemoryIndex() {
     // TODO: free every node (post-order: both children before the node).
-    (void)root_;
+    clear();
 }
 
 bool MemoryIndex::insert(MemoryRecord rec) {
@@ -42,25 +42,79 @@ bool MemoryIndex::remove(std::uint64_t id) {
     // Clue: --count_ exactly once per successful remove. Counting inside
     // the helper AND here double-counts the two-children case.
     // Clue: when the removed node is the root, root_ itself must change.
-    (void)id;
-    return false;
+    Node** lockingtogether = &root_;
+    while (*lockingtogether && (*lockingtogether)->rec.id != id)
+        lockingtogether = id < (*lockingtogether)->rec.id ? &(*lockingtogether)->left : &(*lockingtogether)->right;
+    if (!*lockingtogether) return false;
+
+    Node* n = *lockingtogether;
+    if (n->left == nullptr) {
+        *lockingtogether = n->right;
+    } else if (n->right == nullptr) {
+        *lockingtogether = n->left;
+    } else {
+        Node** success_lk_link = &n->right;
+        while ((*success_lk_link)->left) success_lk_link = &(*success_lk_link)->left;
+        Node* success_lk = *success_lk_link;
+
+        n->rec = std::move(success_lk->rec);
+        *success_lk_link = success_lk->right;
+        n = success_lk;
+    }
+    delete n;
+    count_--;
+    return true;
 }
 
 std::size_t MemoryIndex::size() const noexcept { return count_; }
 
 std::size_t MemoryIndex::height() const {
     // TODO: empty tree = 0, one node = 1, otherwise 1 + the taller child.
-    return 0;
+    std::size_t hieght = 0;
+    std::vector<const Node*> level;
+    if (root_) level.push_back(root_);
+    while (!level.empty()) {
+        hieght++;
+        std::vector<const Node*> next;
+        for (const Node* n :  level) {
+            if (n->left) next.push_back(n->left);
+            if (n->right) next.push_back(n->right);
+        }
+        level.swap(next);
+    }
+    return hieght;
 }
 
 void MemoryIndex::for_each_in_order(const std::function<void(const MemoryRecord&)>& fn) const {
     // TODO: left subtree, then fn(node->rec), then right subtree.
-    (void)fn;
+      std::vector<const Node*> stack;
+    const Node* n = root_;
+    while (n || !stack.empty()) {
+        while (n) {
+            stack.push_back(n);
+            n = n->left;
+        }
+        n = stack.back();
+       
+        stack.pop_back();
+        fn(n->rec);
+        n = n->right;
+    }
 }
 
 void MemoryIndex::clear() {
     // TODO
     // Clue: after freeing the nodes, set root_ = nullptr and count_ = 0, or
     // the destructor frees them a second time.
-
+    std::vector<Node*> stack;
+    if (root_) stack.push_back(root_);
+    while (!stack.empty()) {
+        Node* n =  stack.back();
+        stack.pop_back();
+        if (n->left) stack.push_back(n->left);
+        if (n->right)   stack.push_back(n->right);
+        delete n;
+    }
+    root_ = nullptr;
+    count_ = 0;
 }
