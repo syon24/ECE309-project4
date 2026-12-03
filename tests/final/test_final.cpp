@@ -238,6 +238,7 @@ using IntCache = LruCache<int, std::string>;
 using Keys = std::vector<int>;
 using Ids = std::vector<std::uint64_t>;
 using Names = std::vector<std::string>;
+using documents = std::vector<std::size_t>;
 
 static void insert_all(MemoryIndex& tree, std::initializer_list<std::uint64_t> ids) {
     for (std::uint64_t id : ids) {
@@ -371,6 +372,20 @@ TEST(graph_dependents_nearest_then_alphabetical) {
     secondgraph.add_edge("rookie", "freethrow");
     CHECK_EQ(secondgraph.dependents("freethrow"), Names{"rookie"});
 }
+//index tests
+TEST(index_postings_once_and_ties_to_smaller_id) {
+    SkillIndex si;
+    si.add(0, "Table table TABLE chart");
+    si.add(1, "table");
+    REQUIRE(si.postings("table") != nullptr);
+    CHECK_EQ(*si.postings("table"), (documents{0, 1}));
+    CHECK_EQ(si.word_count(), std::size_t{2});
+    CHECK(si.postings("missing") == nullptr);
 
-
+    SkillIndex tied;
+    for (std::size_t i = 0; i < 6; i++) {
+        tied.add(i, "shared word");
+    }
+    CHECK_EQ(tied.search("shared", 3), (documents{0, 1, 2}));
+}
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
