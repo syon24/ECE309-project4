@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <unordered_set>
 
+namespace{
 using Adjacency = std::unordered_map<std::string, std::vector<std::string>>;
 enum Color { White, Gray, Black };
 
@@ -48,10 +49,10 @@ bool dfs(const Adjacency& reqs_of, const std::string& node,
     out->push_back(node);
     return true;
 }
-
+}
 bool DepGraph::add_node(const std::string& name) {
     // TODO
-    if(requires_.find(name) !+ requires_.end()) {
+    if(requires_.find(name) != requires_.end()) {
         return false;
     }
     else{
@@ -123,7 +124,7 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
     //    then white (visit). Black: skip, that is not a cycle.
     //  * Separators are exactly " -> " (space, dash, greater-than, space).
     if(!has_node(root)){
-        *error = "Don't know: " + root;
+        *error = "unknown: " + root;
         return false;
     }
     out->clear();
