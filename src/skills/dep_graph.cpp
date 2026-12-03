@@ -96,9 +96,14 @@ const std::vector<std::string>& DepGraph::requirements(const std::string& name) 
     // TODO: return the stored list; for an unknown name return a reference
     // to an empty vector that outlives the call (e.g. a function-local
     // static const).
-    (void)name;
     static const std::vector<std::string> kNone;
-    return kNone;
+    auto it = requires_.find(name);
+    if( it == requires_.end()) {
+        return kNone;
+    }
+    else{
+        return it->second;
+    }
 }
 
 bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out,
