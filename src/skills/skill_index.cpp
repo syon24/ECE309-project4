@@ -57,7 +57,49 @@ std::vector<std::size_t> SkillIndex::search(std::string_view query, std::size_t 
     //    equal scores the LARGER doc_id is worse.
     //  * Don't copy the lambda in skill_index_linear.cpp: that one is a
     //    std::sort order ("a comes first"), the opposite direction.
-    (void)query;
-    (void)k;
-    return {};
+    if( k == 0){
+        return {};
+    }
+    const std::vector<std::string> words = unique_tokens(query);
+    if(words.empty()){
+        return {};
+    }
+    std::unordered_map<std::size_t, std::size_t> score;
+     for (const std::string& word : words) {
+        auto it = postings_.find(word);
+        if (it == postings_.end()) {
+            continue;
+        } else {
+            for (std::size_t doc : it->second) {
+                score[doc]++;
+            }
+        }
+    }
+
+    if (score.empty()) {
+        return {};
+    }
+
+    std::vector<std::pair<std::size_t, std::size_t>> scored;
+    scored.reserve(score.size());
+    for (const auto& [doc, hits] : score) {
+        if (hits >= 1) {
+            scored.emplace_back(hits, doc);
+        }
+    }
+
+    auto worse = [](const std::pair<std::size_t, std::size_t>& a,
+                    const std::pair<std::size_t, std::size_t>& b) {
+        if (a.first != b.first) {
+            return a.first < b.first;
+        } else {
+            return a.second > b.second;
+        }
+    };
+
+    std::vector<std::size_t> result;
+    for (const auto& [hits, doc] : top_k(scored, k, worse)) {
+        result.push_back(doc);
+    }
+    return result;
 }
