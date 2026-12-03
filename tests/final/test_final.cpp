@@ -574,5 +574,35 @@ TEST(ctx_protected_items_exceed_budget) {
     CHECK_EQ(plan.total_tokens, std::size_t{9});
     CHECK(plan.over_budget);
 }
+// Policy
+TEST(pol_allowlist_allows_and_denies) {
+    AllowlistPolicy policy({"jarvis"});
+    CHECK(policy.evaluate({"jarvis", {"status"}, {}}).kind == Decision::Kind::Allow);
+    CHECK(policy.evaluate({"jarvis2", {}, {}}).kind == Decision::Kind::Deny);
+}
+
+TEST(pol_confirm_asks_and_allows) {
+    ConfirmPolicy policy({"deploy"});
+    CHECK(policy.evaluate({"deploy", {"suit"}, {}}).kind == Decision::Kind::Ask);
+    CHECK(policy.evaluate({"jarvis", {"deploy"}, {}}).kind == Decision::Kind::Allow);
+}
+
+TEST(pol_nested_chain_returns_leaf_denied) {
+    const CommandRequest req{"jarvis", {"launch"}, {}};
+    auto blocked = std::make_unique<ArgumentPatternPolicy>(Names{"launch"});
+    const Decision expected = blocked->evaluate(req);
+
+    auto inner = std::make_unique<PolicyChain>();
+    
+    REQUIRE(inner->add(std::move(blocked)));
+
+    PolicyChain outer;
+    REQUIRE(outer.add(std::make_unique<ConfirmPolicy>(Names{"jarvis"})));
+    REQUIRE(outer.add(std::move(inner)));
+    const Decision result = outer.evaluate(req);
+    CHECK(result.kind == Decision::Kind::Deny);
+    CHECK_EQ(result.policy, expected.policy);
+    CHECK_EQ(result.reason, expected.reason);
+}
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
