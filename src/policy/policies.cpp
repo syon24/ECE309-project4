@@ -32,9 +32,16 @@ Decision ArgumentPatternPolicy::evaluate(const CommandRequest& req) {
     // nothing, NOT 0 or false. "if (line.find(p))" is true for almost
     // everything. Compare with npos.
     // Clue: skip empty patterns: every string "contains" the empty string.
-    (void)req;
-    return Decision::deny("not implemented", name());
+    const std::string line = req.command_line();
+    for (const auto& pattern : patterns_) {
+        if (!pattern.empty() && line.find(pattern) != std::string::npos){
+            
+        return Decision::deny("Command contains blocked pattern '" + pattern + "'", name());
+        }
+    }
+    return Decision::allow("no blocked pattern found", name());
 }
+
 
 ConfirmPolicy::ConfirmPolicy(const std::vector<std::string>& programs) {
     // TODO
