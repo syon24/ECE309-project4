@@ -43,6 +43,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <initializer_list>
 
 // =========================================================================
 // Memory — 4 examples
@@ -219,7 +220,7 @@ TEST(heap_alternating_push_pop){
     CHECK(h.empty());
 }
 //Duplicates can often tie with the top of the heap
-// Let top be less than item so an equal valeus can not replace it
+// Let top be less than item so an equal values can not replace it
 TEST(heap_top_k_similar){
     CHECK_EQ(top_k(std::vector<int>{3,1,3,2,3}, 2), (std::vector<int>{3,3}));
     CHECK_EQ(top_k(std::vector<int>{2,2,2}, 2), (std::vector<int>{2,2}));
@@ -231,7 +232,29 @@ TEST(heap_top_k_great_give_small){
     std::vector<int> items{4,9,1,7,3,8};
     CHECK_EQ(top_k(items,3,std::greater<int>()), (std::vector<int>{1,3,4}));
 }
-//lru_cache tests line: 235 to 263
+
+//lru_cache tests as well as otherhelpers including intchache keys and ids. Even insert_all and in_order are there
+using IntCache = LruCache<int, std::string>;
+using Keys = std::vector<int>;
+using Ids = std::vector<std::uint64_t>;
+
+static void insert_all(MemoryIndex& tree, std::initializer_list<std::uint64_t> ids) {
+    for (std::uint64_t id : ids) {
+        MemoryRecord record{id, "m" + std::to_string(id)};
+        REQUIRE(tree.insert(record));
+    }
+}
+
+static Ids in_order(const MemoryIndex& tree) {
+    Ids ids;
+
+    auto collect_id = [&ids](const MemoryRecord& record) {
+        ids.push_back(record.id);
+    };
+
+    tree.for_each_in_order(collect_id);
+    return ids;
+}
 static void fill_LRUcache(IntCache& c){
     c.put(6,"a");
     c.put(5,"b");
@@ -253,7 +276,7 @@ TEST(Erase_head_of_Lru){
 
 TEST(Lru_Erase_middle){
     IntCache c(3);
-    fill_cache(c);
+    fill_LRUcache(c);
     CHECK(c.erase(5) );
     CHECK_EQ(c.keys_mru_to_lru(),  (Keys{7,6}));
     c.put(8,  "d");
@@ -261,7 +284,39 @@ TEST(Lru_Erase_middle){
     CHECK_EQ(c.keys_mru_to_lru(), (Keys{9, 8, 7}));
     CHECK(!c.contains(6));
 }
+TEST(bst_remove_tree){
+    MemoryIndex tree;
+    CHECK_EQ(tree.size(), std::size_t{0});
+    CHECK_EQ(tree.height(), std::size_t{0});
+    CHECK(tree.find(1) == nullptr);
+    CHECK(!tree.remove(1));
+    CHECK(in_order(tree).empty());
+}
 
+TEST(bst_remove_one_child_left){
+    MemoryIndex tree;
+    insert_all(tree, {50,30,70,20});
+    REQUIRE(tree.remove(20));
+    CHECK_EQ(in_order(tree), (Ids{30,50,70}));
+    CHECK(tree.find(20) == nullptr);
+    CHECK_EQ(tree.size(),std::size_t{3});
+    CHECK_EQ(tree.height(), std::size_t{2});
+}
+TEST(bst_remove_one_child_right) {
+    MemoryIndex tree;
+    insert_all(tree, {50, 30, 70, 40, 45});
+
+    REQUIRE(tree.remove(30));
+    CHECK(tree.find(30) == nullptr);
+
+    const Ids expected{40, 45, 50, 70};
+    CHECK_EQ(in_order(tree), expected);
+    CHECK_EQ(tree.size(), expected.size());
+
+    const MemoryRecord* record = tree.find(45);
+    REQUIRE(record != nullptr);
+    CHECK_EQ(record->text, std::string("m45"));
+}
 
 
 

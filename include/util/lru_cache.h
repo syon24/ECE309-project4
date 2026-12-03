@@ -61,7 +61,7 @@ public:
         }
        stats_.hits++;
        move_to_front(it->second);
-       return &int->second->value;
+       return &it->second->value;
     }
 
     // Key present: replaces its value and marks it most recently used (no
