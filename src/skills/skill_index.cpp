@@ -10,6 +10,7 @@ void SkillIndex::add(std::size_t doc_id, std::string_view text) {
     // TODO
     // Clue: use unique_tokens(text), not tokenize(text): a word that appears
     // twice in one document must post its doc_id only once.
+    const std::vector<std::string> words = unique_tokens(text);
     if (words.empty()) {
             return;
 }
@@ -31,7 +32,7 @@ const std::vector<std::size_t>* SkillIndex::postings(std::string_view word) cons
     // string_view does not compile in C++17: use find(std::string(word)).
     // Return the address of the vector inside the map (&it->second).
     auto it = postings_.find(std::string(word));
-    if( it == postings._end()){
+    if( it == postings_.end()){
         return nullptr;
     }
     else{

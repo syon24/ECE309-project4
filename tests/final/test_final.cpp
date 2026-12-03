@@ -647,4 +647,50 @@ TEST(graph_exactly_three_node_cycle) {
     CHECK_EQ(error, std::string("cycle: a -> b -> c -> a"));
 }
 
+// Index
+
+TEST(index_print_average_search_times) {
+    const Names terms{"motor", "sensor", "battery", "display", "radio", "clock"};
+    const Names queries{"motor", "battery display", "radio clock", "missing"};
+    constexpr int rounds = 5;
+
+    using Timer = std::chrono::steady_clock;
+    using Milliseconds = std::chrono::duration<double, std::milli>;
+
+    std::cout << "documents\tindex (ms/query)\tlinear (ms/query)\n";
+
+    for (std::size_t count : {100, 1000, 5000}) {
+        Names docs;
+        docs.reserve(count);
+        SkillIndex index;
+
+        for (std::size_t id = 0; id < count; ++id) {
+            docs.push_back(terms[id % terms.size()] + " " +
+                           terms[(id / terms.size()) % terms.size()]);
+            index.add(id, docs.back());
+        }
+
+        double index_ms = 0.0;
+        double linear_ms = 0.0;
+
+        for (int round = 0; round < rounds; ++round) {
+            for (const auto& query : queries) {
+                auto start = Timer::now();
+                const auto indexed = index.search(query, 10);
+                index_ms += Milliseconds(Timer::now() - start).count();
+
+                start = Timer::now();
+                const auto linear = linear_search(docs, query, 10);
+                linear_ms += Milliseconds(Timer::now() - start).count();
+
+                CHECK_EQ(indexed, linear);
+            }
+        }
+
+        const auto query_count = rounds * queries.size();
+        std::cout << count << '\t' << index_ms / query_count
+                  << '\t' << linear_ms / query_count << '\n';
+    }
+}
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
