@@ -30,6 +30,19 @@ Decision PolicyChain::evaluate(const CommandRequest& req) {
     //    only the FIRST Ask; after the loop return that Ask if there was one.
     //  * The enum is nested: write Decision::Kind::Deny, not Deny or
     //    Decision::Deny.
-    (void)req;
-    return Decision::deny("not implemented", name());
+    if (children_.empty()){
+           return Decision::deny("no policies configured", name());
+    } 
+    std::optional<Decision> asking_first;
+    for (const auto& child : children_) {
+        Decision dp = child->evaluate(req);
+        if (dp.kind == Decision::Kind::Deny) return dp;
+        if (dp.kind == Decision::Kind::Ask && !asking_first){
+        asking_first = std::move(dp);
+        }
+    }
+    if (asking_first) {
+        return *asking_first;
+    }
+    return Decision::allow("all policies allowed", name());
 }
