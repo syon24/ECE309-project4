@@ -604,5 +604,47 @@ TEST(pol_nested_chain_returns_leaf_denied) {
     CHECK_EQ(result.policy, expected.policy);
     CHECK_EQ(result.reason, expected.reason);
 }
+// Graph
+
+TEST(graph_simple_chain) {
+    DepGraph graph;
+    for (const auto* name : {"a", "b", "c"}) {
+        REQUIRE(graph.add_node(name));
+    }
+    REQUIRE(graph.add_edge("a", "b"));
+    REQUIRE(graph.add_edge("b", "c"));
+
+    Names order;
+    std::string error;
+    REQUIRE(graph.order_from("a", &order, &error));
+    CHECK_EQ(order, (Names{"c", "b", "a"}));
+}
+
+TEST(graph_self_looping) {
+    DepGraph graph;
+    REQUIRE(graph.add_node("a"));
+    REQUIRE(graph.add_edge("a", "a"));
+
+    Names order;
+    std::string error;
+    CHECK(!graph.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string("cycle: a -> a"));
+}
+
+TEST(graph_exactly_three_node_cycle) {
+    DepGraph graph;
+    for (const auto* name : {"root", "a", "b", "c"}) {
+        REQUIRE(graph.add_node(name));
+    }
+    REQUIRE(graph.add_edge("root", "a"));
+    REQUIRE(graph.add_edge("a", "b"));
+    REQUIRE(graph.add_edge("b", "c"));
+    REQUIRE(graph.add_edge("c", "a"));
+
+    Names order;
+    std::string error;
+    CHECK(!graph.order_from("root", &order, &error));
+    CHECK_EQ(error, std::string("cycle: a -> b -> c -> a"));
+}
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
