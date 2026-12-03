@@ -4,12 +4,25 @@
 #include "util/min_heap.h"
 #include "util/text.h"
 
+#include <utility>
+
 void SkillIndex::add(std::size_t doc_id, std::string_view text) {
     // TODO
     // Clue: use unique_tokens(text), not tokenize(text): a word that appears
     // twice in one document must post its doc_id only once.
-    (void)doc_id;
-    (void)text;
+    if (words.empty()) {
+            return;
+}
+
+for (const std::string& word : words) {
+    std::vector<std::size_t>& list = postings_[word];
+    if (list.empty() || list.back() != doc_id) {
+        list.push_back(doc_id);
+    } 
+    else {
+        continue;
+    }
+}
 }
 
 const std::vector<std::size_t>* SkillIndex::postings(std::string_view word) const {
