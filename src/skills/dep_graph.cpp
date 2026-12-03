@@ -1,6 +1,53 @@
 // src/skills/dep_graph.cpp — YOU IMPLEMENT. Spec §6.2.
 
 #include "skills/dep_graph.h"
+#include <algorithm>
+#include <unordered_set>
+
+using Adjacency = std::unordered_map<std::string, std::vector<std::string>>;
+enum Color { White, Gray, Black };
+
+bool dfs(const Adjacency& reqs_of, const std::string& node,
+         std::unordered_map<std::string, Color>& color,
+         std::vector<std::string>& path, std::vector<std::string>* out,
+         std::string* error) {
+    color[node] = Gray;
+    path.push_back(node);
+
+    for (const std::string& next : reqs_of.at(node)) {
+        if (reqs_of.count(next) == 0) {
+            *error = "missing: " + next + " (required by " + node + ")";
+            return false;
+        }
+
+        switch (color[next]) {
+            case White:
+                
+                if (!dfs(reqs_of, next, color, path, out, error)) {
+                    return false;
+                }
+                break;
+
+            case Gray: {
+                std::string cycle = "cycle: ";
+                auto first = std::find(path.begin(), path.end(), next);
+                for (auto it = first; it != path.end(); ++it) {
+                    cycle += *it + " -> ";
+                }
+                *error = cycle + next;
+                return false;
+            }
+
+            case Black:
+                break;
+        }
+    }
+
+    path.pop_back();
+    color[node] = Black;
+    out->push_back(node);
+    return true;
+}
 
 bool DepGraph::add_node(const std::string& name) {
     // TODO
