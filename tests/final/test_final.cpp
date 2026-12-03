@@ -44,6 +44,11 @@
 #include <utility>
 #include <vector>
 #include <initializer_list>
+#include <random>
+#include <chrono>
+#include <algorithm>
+#include <functional>
+#include <iostream>
 
 // =========================================================================
 // Memory — 4 examples
@@ -387,5 +392,47 @@ TEST(index_postings_once_and_ties_to_smaller_id) {
         tied.add(i, "shared word");
     }
     CHECK_EQ(tied.search("shared", 3), (documents{0, 1, 2}));
+}
+
+// Heap tests
+
+TEST(heap_top_on_empty_throws) {
+    MinHeap<int> heap;
+    CHECK_THROWS(heap.top(), std::out_of_range);
+}
+
+TEST(heap_top_k_zero_and_larger_than_input) {
+    const std::vector<int> values{4, 1, 4, 7};
+
+    CHECK(top_k(values, 0).empty());
+    CHECK_EQ(top_k(values, 10), (std::vector<int>{7, 4, 4, 1}));
+}
+
+TEST(heap_top_k_matches_sort_and_prints_time) {
+    std::mt19937 randomish(309);
+    std::uniform_int_distribution<int> pick(-1000000, 1000000);
+    std::vector<int> values(100000);
+
+    for (int& value : values) {
+        value = pick(randomish);
+    }
+
+    auto sorted = values;
+    using Timer = std::chrono::steady_clock;
+    using Milliseconds = std::chrono::duration<double, std::milli>;
+
+    auto start = Timer::now();
+    const auto best = top_k(values, 10);
+    const Milliseconds heap_time = Timer::now() - start;
+
+    start = Timer::now();
+    std::sort(sorted.begin(), sorted.end(), std::greater<int>{});
+    const Milliseconds sort_time = Timer::now() - start;
+
+    sorted.resize(10);
+    CHECK_EQ(best, sorted);
+
+    std::cout << "100000 numbers: top_k(10) = " << heap_time.count()
+              << " ms, full sort = " << sort_time.count() << " ms\n";
 }
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
