@@ -122,10 +122,19 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
     //  * Order of checks for each edge: missing node, then gray (cycle),
     //    then white (visit). Black: skip, that is not a cycle.
     //  * Separators are exactly " -> " (space, dash, greater-than, space).
-    (void)root;
-    (void)out;
-    *error = "not implemented";
-    return false;
+    if(!has_node(root)){
+        *error = "Don't know: " + root;
+        return false;
+    }
+    out->clear();
+    std::unordered_map<std::string,Color> color;
+    std::vector<std::string> path;
+    if(dfs(requires_, root, color, path, out, error)){
+        return true;
+    }
+    else{
+        return false;
+    }
 }
 
 std::vector<std::string> DepGraph::dependents(const std::string& name) const {
