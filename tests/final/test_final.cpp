@@ -548,5 +548,31 @@ TEST(bst_print_ordered_and_shuffled_heights) {
               << ", shuffled = " << shuffled_height << '\n';
 }
 
+// Context
+
+TEST(ctx_pinned_item_survives_at_budget) {
+    const std::vector<ContextItem> items{
+        {Role::Tool, 8, true},
+        {Role::User, 5, false}
+    };
+
+    const auto plan = select_context(items, 8, 0);
+    CHECK_EQ(plan.keep, (std::vector<std::size_t>{0}));
+    CHECK_EQ(plan.total_tokens, std::size_t{8});
+    CHECK(!plan.over_budget);
+}
+
+TEST(ctx_protected_items_exceed_budget) {
+    const std::vector<ContextItem> items{
+        {Role::System, 5, false},
+        {Role::Tool, 4, true},
+        {Role::Assistant, 3, false}
+    };
+
+    const auto plan = select_context(items, 8, 0);
+    CHECK_EQ(plan.keep, (std::vector<std::size_t>{0, 1}));
+    CHECK_EQ(plan.total_tokens, std::size_t{9});
+    CHECK(plan.over_budget);
+}
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
