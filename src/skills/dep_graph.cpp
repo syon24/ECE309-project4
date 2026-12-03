@@ -147,6 +147,40 @@ std::vector<std::string> DepGraph::dependents(const std::string& name) const {
     //    name alone loses the nearest-first order.
     //  * std::queue<std::pair<std::string, int>> (node, distance) works, or
     //    process one level (a vector) at a time.
-    (void)name;
-    return {};
+    std::vector<std::string> finalvalue;
+    std::unordered_set<std::string> seen{name};
+    std::vector<std::string> current{name};
+
+    while (!current.empty()) {
+        std::vector<std::string> next;
+        for (const auto& node : current) {
+            auto it = required_by_.find(node);
+            if (it == required_by_.end()) {
+                continue;
+            } 
+            
+            else {
+                for (const auto& dependent : it->second) {
+                    if (seen.insert(dependent).second) {
+                        next.push_back(dependent);
+                    } 
+                    
+                    else {
+                        continue;
+                    }
+                }
+            }
+        }
+
+        if (next.empty()) {
+            break;
+        } 
+        
+        else {
+            std::sort(next.begin(), next.end());
+            finalvalue.insert(finalvalue.end(), next.begin(), next.end());
+            current.swap(next);
+        }
+    }
+    return finalvalue;
 }
