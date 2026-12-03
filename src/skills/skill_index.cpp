@@ -30,13 +30,19 @@ const std::vector<std::size_t>* SkillIndex::postings(std::string_view word) cons
     // Clue: the map's keys are std::string, so find(word) with a
     // string_view does not compile in C++17: use find(std::string(word)).
     // Return the address of the vector inside the map (&it->second).
-    (void)word;
-    return nullptr;
+    auto it = postings_.find(std::string(word));
+    if( it == postings._end()){
+        return nullptr;
+    }
+    else{
+        return &it->second;
+    }
 }
 
 std::size_t SkillIndex::word_count() const noexcept {
     // TODO
-    return 0;
+    std::size_t count = postings_.size();
+    return count;
 }
 
 std::vector<std::size_t> SkillIndex::search(std::string_view query, std::size_t k) const {
