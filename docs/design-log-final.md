@@ -1,6 +1,6 @@
 # Final Project Design Log
 **Author:** <Seth Yon> · **P2 code used:** <instructor reference> · **P3 code used:** <instructor reference>
-**Tools used:** <Tools Used: C++ compiler, CMake, AddressSanitizer (ASan), Git, ChatGPT, and Ubuntu Terminal.
+**Tools used:** <Tools Used: C++ compiler, CMake, AddressSanitizer (ASan), Git, ChatGPT, Github Desktop, and Ubuntu Terminal.
 I used ChatGPT to create a timeline for my project, helping me prioritize which coding tasks to tackle first and spread the workload into manageable chunks of hours throughout the day to save time and energy. I also used ChatGPT to help me understand terminal outputs and compiler errors. ChatGPT assisted me with debugging, although I also completed a significant portion of the debugging independently. I also had a fatal error for CRLF line endings with the skill.md file which Chatgpt showed me how to fix through the unbuntu terminal. This caused the e2e file to not pass>
 
 ## 1. LRU cache: why get and put are O(1)
