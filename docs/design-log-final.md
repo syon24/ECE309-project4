@@ -20,11 +20,11 @@ White means unvisited, gray means active on the current DFS path, and black mean
 In the diamond with edges a → b, a → c, b → d, and c → d, DFS can finish d through b before it explores c. When c reaches d, d is black, so DFS can skip it. Treating every edge to a visited node as a cycle would flag this diamond incorrectly.
 
 ## 5. Inverted index vs. linear scan
-| documents | index (ms/query) | linear (ms/query) | Speedup |
-|---|---|---|
-| 100 | 0.087 | 0.704| 8.1x |
-| 1,000 | 0.496 | 7.20 | 14.5x |
-| 5,000 | 2.34 | 37.3 | 16.0x |
+| Documents | Index (ms/query) | Linear (ms/query) | Speedup |
+|----------:|-----------------:|------------------:|--------:|
+|       100 |            0.087 |             0.704 |    8.1x |
+|     1,000 |            0.496 |              7.20 |   14.5x |
+|     5,000 |             2.34 |              37.3 |   16.0x |
 
 The linear scan checks every document on each query. The index only needs the posting lists for the query terms. My benchmark uses six words, and each word appears in about a 1/3 of the documents. As the colelction grows, those specific lists grow too. That helps answer the question on why indexed quieres also took longer at larger sizes. A query is a rarer word and would touch a smaller fraction of that collection.
 
